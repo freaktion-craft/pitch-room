@@ -167,7 +167,7 @@ function stemsRoute(sub, extra, from) {
   if (stemsPage === "takes") openTakesStudio(sub); else tsStop();
   $("#sLibPage").hidden = stemsPage !== "lib"; $("#sPlayer").hidden = stemsPage !== "song";
   $("#sInfo").hidden = stemsPage !== "info";
-  stemsRefresh();
+  stemsRefresh("soft"); // (the list as the server has it now: made again only if that's changed)
   if (stemsPage === "song" && (!P.song || P.song.id !== sub || P.song.stale)) openSongById(sub);
   else if (stemsPage === "song") { // the song still loaded: its name as found since; its mix as it was coming back from Practice
     const c = libCache.get(sub); if (c) { P.song.title = c.title; P.song.artist = c.artist; } // (and its Takes Studio or Info), fresh from anywhere else

@@ -138,6 +138,12 @@ When you fix a bug of this kind (a mechanism, not a taste), add its rule here in
 - **A double-click on something redrawn between the clicks is counted by hand**, since `dblclick` needs both clicks on
   the same node. Was: a lyric clip, redrawn on its first click, never opened its words (`ED.hit`, `ED_DBL`,
   `lyedit.js`).
+- **A page change draws the library softly** (`stemsRefresh("soft")`, `drawLibrary(soft)`): the server's asked, and
+  the rows are made again only if its listing differs from the one they were made from (`libFrom`). Was: every page
+  change, a song's page and back too, made all the rows again, a sixth of a second with 300 songs. Anything that
+  changes a song still calls `renderLibrary()` plain, which always makes them.
+- **`pinLibTop` costs a layout of every row** (it takes `lib-top` off the root to measure): once per page change
+  (`route`) and after a drawing that made rows, not after one that kept them.
 
 ## The Lab
 

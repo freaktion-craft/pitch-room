@@ -13,9 +13,10 @@ async function stemsCheck() {
     return { st: null, err: (await r.json().catch(() => ({}))).error || `HTTP ${r.status}` };
   } catch (e) { return { st: null, err: null }; }
 }
-// list: false when the list is drawn already; got: a check made already
+// list: false when the list is drawn already, "soft" for a page change (drawn again only if it's changed: drawLibrary);
+// got: a check made already
 async function stemsRefresh(list = true, got = null) {
-  if (list) renderLibrary(); // doesn't wait for the tools check, which can take a while
+  if (list) renderLibrary(list === "soft"); // doesn't wait for the tools check, which can take a while
   const { st, err } = got || await stemsCheck();
   stemsStatus = st;
   $("#sServer").hidden = !!st || !!err;
@@ -70,8 +71,8 @@ const coversOf = (id) => [...libCache.values()].filter((m) => m.coverOf === id &
 // The library's first drawing, which the opening waits for.
 let libDrawnNow;
 const libDrawn = new Promise((res) => { libDrawnNow = res; });
-async function renderLibrary() {
-  try { await drawLibrary(); } finally { libDrawnNow(); }
+async function renderLibrary(soft = false) {
+  try { await drawLibrary(soft); } finally { libDrawnNow(); }
   paintCrumbs(); // (a song's page open: its singers as they are now, a cover added or gone; in the language picked)
   paintUpdate();
 }
@@ -90,17 +91,27 @@ async function paintUpdate(force) {
 // The first drawing is from what came with the page (SAVED_LIB), at once, before the page is first shown; a reload
 // then shows the list as it was rather than an empty page filling in. Later ones ask the server.
 let libSent = SAVED_LIB && Array.isArray(SAVED_LIB.lib) ? SAVED_LIB : null;
-async function drawLibrary() {
+// soft: asked for by a page change alone (stemsRoute: every one of them, to a song's page and back too), not by anything
+// that changed a song. The server's still asked, and if its listing is the one the rows were made from, they stay as
+// they are: making them again held the page for a sixth of a second with 300 songs, on every page change.
+let libFrom = null; // the listing the rows were made from, and the language they're in
+async function drawLibrary(soft = false) {
   const box = $("#sLib");
   let lib = [], jobs = [];
   if (libSent) { ({ lib, jobs } = libSent); libSent = null; }
   else [lib, jobs] = await Promise.all(["/api/library", "/api/jobs"].map((u) => fetch(u, { cache: "no-store" }).then((r) => r.json()).then((x) => (Array.isArray(x) ? x : [])).catch(() => [])));
   if (EMPTY_LIBRARY) { lib = []; jobs = []; } // shown as a first time (the page's head): the songs are only not drawn
-  libCache = new Map(lib.map((m) => [m.id, m]));
+  const from = lang + JSON.stringify(lib), firstCard = typeof obFirstCard === "function" && !!OB.first;
+  // (with songs: the empty library's own rows depend on what's being added; the first-song card there or not as it
+  // should be; none let go meanwhile to be read afresh: libCache.delete)
+  const same = soft && from === libFrom && lib.length > 0 && libRows.size > 0 && firstCard === !!$("#obFirstCard") && lib.every((m) => libCache.has(m.id));
+  libFrom = from;
+  if (!same) libCache = new Map(lib.map((m) => [m.id, m])); // (the same: the songs the rows have, as they've been painted since)
   lib = lib.filter((m) => !coverSong(m)); // a cover is under its song (the singer menu in its title: paintCrumbs), not a row
+  if (same) lib = lib.map((m) => libCache.get(m.id));
   // the covers drawn already go into the new rows as they are (a reload draws the list twice), so none goes blank
-  const tiles = new Map([...libRows].map(([id, row]) => [id, row.querySelector(".cover")]));
-  libRows = new Map();
+  const tiles = same ? null : new Map([...libRows].map(([id, row]) => [id, row.querySelector(".cover")]));
+  if (!same) libRows = new Map();
   // songs still being added (this page was reloaded, or opened in a second tab meanwhile) are shown by the mic again
   for (const [id, a] of adding) if (jobAsks(a) && !jobs.some((j) => j.id === id)) { adding.delete(id); document.getElementById("job-" + id)?.remove(); } // settled elsewhere
   if (adding.size) paintJobs();
@@ -109,6 +120,17 @@ async function drawLibrary() {
     addingJob(j.id, { ...j, arrived: false, done: j.status === "done" && !jobAsks(j) }); // (none of these is in the list yet)
     if (j.status !== "done") watchJob(j.id, "separate");
     findEarly(j.id, j.link); // (what it is, till it's in its folder; and what else it could be, for its Other matches: a paused one's to pick from)
+  }
+  if (same) { // what a drawing does besides the rows: Add song asked for by a link, the takes of a song opened since, Continue practising as it now is
+    if (addOnShow) { addOnShow = false; showAdd(true); }
+    const log = cpLog();
+    lib.map((m) => m.id).sort((a, b) => cpWhen(log[b]) - cpWhen(log[a])).forEach((id) => askTakes(id));
+    // New, only if the day has changed it (a song three days old now, Today become Yesterday): the top's pinned again
+    // then, as after any drawing. Not otherwise: the page change pinned it already, and that's a layout of every row.
+    if (newFresh(lib).map((m) => m.id).join() !== [...newIds].join() || new Date().toDateString() !== newDrawn) { drawNew(lib); pinLibTop(); paintFade(); }
+    paintCont();
+    awaitLookups(lib);
+    return;
   }
   box.innerHTML = "";
   const coming = [...adding.values()].some((j) => j.status !== "error");
@@ -181,10 +203,11 @@ async function drawLibrary() {
 // New: the songs added in the last NEW_DAYS days (NEW_MAX at most, newest first), bigger covers in a row above the
 // list (where they are too) that slides sideways. Not while a search is typed.
 const NEW_DAYS = 3, NEW_MAX = 12;
-let newIds = new Set();
+let newIds = new Set(), newDrawn = ""; // newDrawn: the day it was last drawn on (its cards say Today and Yesterday)
+const newFresh = (lib) => lib.filter((m) => m.created >= Date.now() / 1000 - NEW_DAYS * 86400).sort((a, b) => b.created - a.created).slice(0, NEW_MAX);
 function drawNew(lib) {
-  const since = Date.now() / 1000 - NEW_DAYS * 86400;
-  const fresh = lib.filter((m) => m.created >= since).sort((a, b) => b.created - a.created).slice(0, NEW_MAX);
+  const fresh = newFresh(lib);
+  newDrawn = new Date().toDateString();
   // a song just ready: New opens for it, out of nothing, folded or with none to show till now (open but hidden, empty)
   if (newSeen && fresh.some((m) => !newSeen.has(m.id)) && (!newOpen || !newIds.size)) { newWaiting = true; newOpen = false; }
   newSeen = new Set(lib.map((m) => m.id));
