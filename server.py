@@ -264,7 +264,9 @@ class Handler(SimpleHTTPRequestHandler):
         if not path.startswith("/api/"):
             if not self._static(path):
                 return self.send_error(404)
-            self._keep = (path.endswith(("/cover.jpg", "/cover-96.jpg")) or path.startswith("/fonts/")) and "v" in parse_qs(urlparse(self.path).query)
+            # (one that's there: a 404 kept for a year would outlast the file's coming)
+            self._keep = ((path.endswith(("/cover.jpg", "/cover-96.jpg")) or path.startswith("/fonts/")) and "v" in parse_qs(urlparse(self.path).query)
+                          and os.path.isfile(self.translate_path(self.path)))
             return None if self._send_range() else super().do_GET()
         try:
             return self._get_api(path)

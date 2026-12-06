@@ -142,7 +142,8 @@ async function startServer() {
   halted();
   port = at;
   fs.mkdirSync(LOGS, { recursive: true });
-  try { fs.renameSync(LOG, path.join(LOGS, "server.previous.log")); } catch {}
+  if (!sameLog) try { fs.renameSync(LOG, path.join(LOGS, "server.previous.log")); } catch {}
+  sameLog = false; logOf = mine;
   const log = fs.openSync(LOG, "a");
   const entry = fs.existsSync(path.join(CODE, "server.pyc")) ? "server.pyc" : "server.py"; // a release ships bytecode only (scripts/prepare-code.mjs)
   const s = server = spawn(ENV_PY, [path.join(CODE, entry), String(port)], {
@@ -175,12 +176,14 @@ function stopServer() { // resolves once it has ended (or 5 s on, whatever becam
 // for the one, then the other). startEngine: that start, whoever asks; haltEngine: a newer version's found, so the
 // engine's stopped, and gone, before any of it comes in (the installer can't put a new Python in a running one's
 // place). Should the update then fail, the app starts as it is: startEngine starts the engine again.
-let starting = null;
+// sameLog: the next start writes on in the log the stopped one began (logOf: the start the log is of), so
+// server.previous.log stays the last time the app ran, not the start an update stopped
+let starting = null, sameLog = false, logOf = 0;
 const startEngine = () => (starting ??= startServer());
 async function haltEngine() {
   const s = starting; starting = null;
   if (!s) return;
-  starts++;
+  sameLog = logOf === starts; starts++;
   await stopServer();
   await s.catch(() => {}); // (what it was in the middle of, done with: making the environment, or asking the server)
 }
@@ -275,7 +278,7 @@ function permissions() {
 }
 
 // ---------- updates ----------
-// Windows updates itself, in the splash before the engine starts: the latest release's
+// Windows updates itself, in the splash, the engine stopped first (haltEngine): the latest release's
 // latest.yml looked up (≤ 5 s, or it's skipped this time), a newer version downloaded, installed silently and opened.
 // macOS updates itself too, there, by its own means (Squirrel.Mac takes only a signed app: mac-update.js); where it
 // can't (an app it can't put a new one in place of), or should that fail, a newer release is offered as a download.
@@ -482,12 +485,16 @@ else {
     if (MAC_UPDATES && (await updateMac())) return;
     if (SELF_UPDATES) mendShortcut(); // (the installed Windows app: the same test)
     status("Starting…");
-    try { await startEngine(); } catch (e) {
+    try {
+      await startEngine();
+      if (!server && !quitting) throw new Error("The server stopped as it started."); // (up, then gone, while the update was looked for: nothing asked about it then)
+    } catch (e) {
       if (quitting) return; // (closed from the splash: the start gave up, as asked)
       closeSplash();
       dialog.showErrorBox("Pitchroom couldn't start", `${e.message}\n\nThe log: ${LOG}`);
       quitting = true; stopServer(); return app.quit();
     }
+    if (quitting) return; // (closed from the splash, the engine up already)
     permissions();
     createWindow();
     if (!SELF_UPDATES && !WIP) setTimeout(() => checkUpdates(false), 8000);

@@ -365,8 +365,9 @@ def freshen_finders():
     """yt-dlp kept up to date in the desktop app (it breaks as YouTube changes, and has a new version every few weeks):
     at most once a day, in the background, into the app's environment in your folder (the copy that came with the app
     can't be changed; the new one's found first). Nothing in a run from the source (no PITCHROOM_DATA), where it's yours.
-    Half a minute after the server starts, not as it does: the app's opening doesn't share the disk with pip, and a
-    server stopped as soon as it's up (the app found a newer version of itself) isn't stopped in the middle of an install."""
+    Ten seconds after the server starts, not as it does: a server the app stops as soon as it's up (it found a newer
+    version of itself, within 5 s: desktop/main.js, haltEngine) isn't stopped in the middle of an install. No later:
+    it's done before a link is likely pasted, and yt-dlp in use."""
     if not os.environ.get("PITCHROOM_DATA") or sys.prefix == sys.base_prefix:
         return
     stamp = os.path.join(DATA, ".yt-dlp-checked")
@@ -384,7 +385,7 @@ def freshen_finders():
         else:
             print("yt-dlp update:", (r.stderr or r.stdout).strip()[-400:], file=sys.stderr)
 
-    later = threading.Timer(30, run)
+    later = threading.Timer(10, run)
     later.daemon = True
     later.start()
 

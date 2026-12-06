@@ -128,6 +128,7 @@ async function drawLibrary(soft = false) {
     // New, only if the day has changed it (a song three days old now, Today become Yesterday): the top's pinned again
     // then, as after any drawing. Not otherwise: the page change pinned it already, and that's a layout of every row.
     if (newFresh(lib).map((m) => m.id).join() !== [...newIds].join() || new Date().toDateString() !== newDrawn) { drawNew(lib); pinLibTop(); paintFade(); }
+    else paintNew(); // (its arrows and fades as its row now measures, last drawn with the library out of sight perhaps; and opened for a song that came meanwhile: revealNew)
     paintCont();
     awaitLookups(lib);
     return;

@@ -146,8 +146,9 @@ When you fix a bug of this kind (a mechanism, not a taste), add its rule here in
   the rows are made again only if its listing differs from the one they were made from (`libFrom`). Was: every page
   change, a song's page and back too, made all the rows again, a sixth of a second with 300 songs. Anything that
   changes a song still calls `renderLibrary()` plain, which always makes them.
-- **`pinLibTop` costs a layout of every row** (it takes `lib-top` off the root to measure): once per page change
-  (`route`) and after a drawing that made rows, not after one that kept them.
+- **`pinLibTop` costs a layout of every row** (it takes `lib-top` off the root to measure): a drawing that kept the
+  rows doesn't call it (the page change did, `route`, and `stemsRefresh` does once the tools are checked). It still
+  paints New (`paintNew`): its arrows and fades may have been measured with the library out of sight.
 
 ## The Lab
 
@@ -252,8 +253,9 @@ When you fix a bug of this kind (a mechanism, not a taste), add its rule here in
 - **On macOS, `/usr/bin/python3` without the command-line tools is Apple's stand-in**, not a Python
   (`start-mac.command`; d30ee5b). On Windows, unpack beside the destination, not in the temp folder: a rename across
   drives fails (`fetch-python.mjs`; 7dc89f2).
-- **yt-dlp is freshened half a minute after the server starts** (`freshen_finders`), not as it does: a server the app
-  stops as soon as it's up (a newer version found) would be stopped in the middle of pip's install.
+- **yt-dlp is freshened ten seconds after the server starts** (`freshen_finders`), not as it does: a server the app
+  stops as soon as it's up (a newer version found, within 5 s) would be stopped in the middle of pip's install. Not
+  much later either: by then a link may be pasted, and pip would change yt-dlp while it's in use.
 
 ## Desktop and the site
 
@@ -274,7 +276,8 @@ When you fix a bug of this kind (a mechanism, not a taste), add its rule here in
 - **The engine starts beside the update check, and is stopped before an update comes in** (`startEngine`,
   `haltEngine`, `main.js`). Was: the check first (up to 5 s), then the engine, the window waiting for one after the
   other. A start stopped on its way starts no server (`starts`); a server that `stopServer` stopped isn't asked about
-  ("Pitchroom's engine stopped" is for one that ended by itself, once the page is up).
+  ("Pitchroom's engine stopped" is for one that ended by itself, once the page is up; one that ended in the splash
+  after answering is caught before the window's made).
 - **The window's minimum size comes from the page's** (1440 × 880 plus the frame), inside the screen; a smaller saved
   size is raised to it (d806a73).
 - **iPad says it's a Mac**: tell it by `navigator.maxTouchPoints > 1` (b7f0a03).
