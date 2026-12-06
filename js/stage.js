@@ -5,6 +5,7 @@
 // ---------- canvas ----------
 const cv = $("#cv"), g = cv.getContext("2d");
 let W = 0, H = 0, dpr = 1, C = {};
+let colorsAt = 0; // how many times the colours have been read: what's drawn only on a change (the Studio's waveforms, waveSeen) sees one
 function readColors() {
   const cs = getComputedStyle(document.documentElement);
   for (const k of ["ink","muted","voice","good","warn","orange","bad"]) C[k] = cs.getPropertyValue("--" + k).trim();
@@ -14,6 +15,7 @@ function readColors() {
   // (and your colour as small text, a color-mix in the light theme, and as a label with the text on it, the Lab's
   // chips; and the greys with a trace of it, relative colours worked out from it: the card, a button's grey, a line)
   for (const k of ["voice-ink", "voice-fill", "on-fill", "surface", "surface-2", "line", "wave"]) { probe.style.color = `var(--${k})`; C[k] = getComputedStyle(probe).color; }
+  colorsAt++;
 }
 function resize() {
   const r = cv.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1);

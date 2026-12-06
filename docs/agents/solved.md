@@ -113,6 +113,10 @@ When you fix a bug of this kind (a mechanism, not a taste), add its rule here in
 - **A view that changes shared state puts it back on the way out.** Was: leaving Practice lost the Studio's mutes,
   solos and volumes (f2988a7).
 - **Size the stage from the window (`fitStage`), not `vh`** (the keyboard fell below the fold; d806a73).
+- **The Studio's waveforms are drawn when what they show changes, not every frame** (`waveLoop`, `waveSeen`,
+  `studio.js`). Was: the song's canvas, each track's, the playhead and the clock drawn sixty times a second on a paused
+  page, with a layout each time. Anything new that `drawWave` or `drawTrackWaves` draws from goes into `waveSeen` too,
+  or it shows late. The colours count their readings (`colorsAt`, `readColors`), so a change of accent or theme is seen.
 
 ## Library, adding, takes
 
