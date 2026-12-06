@@ -19,9 +19,12 @@ Windows and macOS only.
   - Asks before quitting while jobs or an install are running.
   - Windows, installed (not WIP): `app.setAppUserModelId(APP_ID)` (package.json's `appId`; change both together), and
     `mendShortcut` at start puts the Start-menu shortcut back if it's gone or wrong. Never the Desktop's.
-  - Self-update (Windows, packaged, not WIP): `updateFirst` runs in the splash before the server starts and downloads
-    the whole installer, then `standIn` shows a PowerShell stand-in splash (`update-splash.ps1`) while the installer
-    runs.
+  - Start order: the splash, then the engine and the update check together (`startEngine` beside `updateFirst` or
+    `updateMac`); the window waits for both. A newer version found stops the engine first, and waits till it's gone
+    (`haltEngine`), before any of it is downloaded: an installer can't replace a Python that's running. An update
+    that then fails starts the engine again.
+  - Self-update (Windows, packaged, not WIP): `updateFirst` runs in the splash and downloads the whole installer, then
+    `standIn` shows a PowerShell stand-in splash (`update-splash.ps1`) while the installer runs.
   - Self-update (macOS, packaged, not WIP): `updateMac` (`desktop/mac-update.js`), in the splash too. The app's unsigned,
     so not electron-updater (Squirrel.Mac takes only a signed app): the newest release with Mac files found
     (`newestRelease`), its `latest-mac.yml` read, this Mac's zip downloaded

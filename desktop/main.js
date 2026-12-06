@@ -133,30 +133,56 @@ async function pickPort() {
 async function healthy(p) {
   try { const r = await fetch(`http://127.0.0.1:${p}/api/health`); return r.ok && (await r.json()).app === "stem"; } catch { return false; }
 }
+let starts = 0; // which start this is: one stopped meanwhile (haltEngine, or the app quitting) gives up where it is, and starts no server
 async function startServer() {
+  const mine = ++starts, halted = () => { if (mine !== starts) throw new Error("The start was stopped."); };
   await ensureEnv();
-  port = await pickPort();
+  halted();
+  const at = await pickPort();
+  halted();
+  port = at;
   fs.mkdirSync(LOGS, { recursive: true });
   try { fs.renameSync(LOG, path.join(LOGS, "server.previous.log")); } catch {}
   const log = fs.openSync(LOG, "a");
   const entry = fs.existsSync(path.join(CODE, "server.pyc")) ? "server.pyc" : "server.py"; // a release ships bytecode only (scripts/prepare-code.mjs)
-  server = spawn(ENV_PY, [path.join(CODE, entry), String(port)], {
+  const s = server = spawn(ENV_PY, [path.join(CODE, entry), String(port)], {
     cwd: CODE, windowsHide: true, detached: !win32, stdio: ["ignore", log, log],
     env: { ...process.env, PITCHROOM_DATA: DATA, PYTHONUNBUFFERED: "1", PYTHONDONTWRITEBYTECODE: "1", PYTHONIOENCODING: "utf-8" },
   });
-  server.once("exit", (code) => { server = null; if (!quitting) serverStopped(code); });
+  // ended by itself, that is: not one stopServer stopped. Asked about once the page is up; before that the start itself
+  // says so below (and an update that's on its way in the splash isn't talked over)
+  s.once("exit", (code) => { if (server !== s) return; server = null; if (!quitting && win) serverStopped(code); });
   for (let i = 0; i < 300; i++) { // ≤ 30 s: the first start, numpy and the rest loading cold
     if (await healthy(port)) return;
+    halted();
     if (!server) throw new Error("The server stopped as it started.");
     await new Promise((r) => setTimeout(r, 100));
   }
   throw new Error("The server didn't answer within 30 s.");
 }
-function stopServer() {
+function stopServer() { // resolves once it has ended (or 5 s on, whatever became of it)
   const s = server; server = null;
-  if (!s) return;
+  if (!s) return Promise.resolve();
+  const ended = new Promise((ok) => {
+    if (s.exitCode !== null || s.signalCode !== null) return ok();
+    s.once("exit", ok); setTimeout(ok, 5000).unref();
+  });
   if (win32) execFile("taskkill", ["/pid", String(s.pid), "/T", "/F"], { windowsHide: true }, () => {}); // and what it started (pip, ffmpeg)
   else try { process.kill(-s.pid, "SIGTERM"); } catch { try { s.kill("SIGTERM"); } catch {} }
+  return ended;
+}
+// The engine's started as the splash shows, while the update's looked for (it was started after: the window waited
+// for the one, then the other). startEngine: that start, whoever asks; haltEngine: a newer version's found, so the
+// engine's stopped, and gone, before any of it comes in (the installer can't put a new Python in a running one's
+// place). Should the update then fail, the app starts as it is: startEngine starts the engine again.
+let starting = null;
+const startEngine = () => (starting ??= startServer());
+async function haltEngine() {
+  const s = starting; starting = null;
+  if (!s) return;
+  starts++;
+  await stopServer();
+  await s.catch(() => {}); // (what it was in the middle of, done with: making the environment, or asking the server)
 }
 async function serverStopped(code) {
   const { response } = await dialog.showMessageBox(win, {
@@ -266,6 +292,7 @@ async function updateFirst() { // true: it's installing, the app's about to quit
     const r = await within(5000, autoUpdater.checkForUpdates());
     const v = r?.updateInfo?.version;
     if (!v || !newer(v, app.getVersion())) return false;
+    await haltEngine();
     let stalled = null;
     const stall = new Promise((_, no) => { stalled = no; });
     let idle = setTimeout(() => stalled(new Error("the download stopped")), 30000);
@@ -321,6 +348,7 @@ async function updateMac() {
     })());
     const { version: v, files } = mu.parseInfo(text), file = mu.zipFor(files, process.arch);
     if (!v || !file || !newer(v, app.getVersion())) return false;
+    await haltEngine();
     const dir = path.join(app.getPath("temp"), `pitchroom-update-${v}`);
     fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
     status(`Updating to ${v}`, 0);
@@ -441,7 +469,7 @@ else {
     return r.canceled ? null : r.filePaths[0] || null;
   });
   app.on("window-all-closed", () => app.quit());
-  app.on("before-quit", (e) => { if (!quitting && win) { e.preventDefault(); requestQuit(); return; } quitting = true; stopServer(); });
+  app.on("before-quit", (e) => { if (!quitting && win) { e.preventDefault(); requestQuit(); return; } quitting = true; starts++; stopServer(); });
   app.whenReady().then(async () => {
     nativeTheme.themeSource = savedTheme(); // the title bar, and the splash, with the page from the first
     nativeTheme.on("updated", paintWindows);
@@ -449,11 +477,13 @@ else {
     app.setAboutPanelOptions({ applicationName: "Pitchroom", applicationVersion: app.getVersion(), copyright: "© freaktion" });
     menu();
     showSplash();
+    startEngine().catch(() => {}); // (said below, once the update's looked for: a newer version may be the cure)
     if (SELF_UPDATES && (await updateFirst())) return;
     if (MAC_UPDATES && (await updateMac())) return;
     if (SELF_UPDATES) mendShortcut(); // (the installed Windows app: the same test)
     status("Starting…");
-    try { await startServer(); } catch (e) {
+    try { await startEngine(); } catch (e) {
+      if (quitting) return; // (closed from the splash: the start gave up, as asked)
       closeSplash();
       dialog.showErrorBox("Pitchroom couldn't start", `${e.message}\n\nThe log: ${LOG}`);
       quitting = true; stopServer(); return app.quit();

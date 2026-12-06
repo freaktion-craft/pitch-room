@@ -242,6 +242,8 @@ When you fix a bug of this kind (a mechanism, not a taste), add its rule here in
 - **On macOS, `/usr/bin/python3` without the command-line tools is Apple's stand-in**, not a Python
   (`start-mac.command`; d30ee5b). On Windows, unpack beside the destination, not in the temp folder: a rename across
   drives fails (`fetch-python.mjs`; 7dc89f2).
+- **yt-dlp is freshened half a minute after the server starts** (`freshen_finders`), not as it does: a server the app
+  stops as soon as it's up (a newer version found) would be stopped in the middle of pip's install.
 
 ## Desktop and the site
 
@@ -259,6 +261,10 @@ When you fix a bug of this kind (a mechanism, not a taste), add its rule here in
 - **The page loads nothing from another server as it opens**: its fonts are in `fonts/` (`@font-face` in
   `css/tokens.css`). Was: the first paint waited on jsDelivr's stylesheet for Pretendard, a blank window for as long
   as that took to answer, and no Pretendard offline. A new font goes in `fonts/` with its licence, `?v=` its version.
+- **The engine starts beside the update check, and is stopped before an update comes in** (`startEngine`,
+  `haltEngine`, `main.js`). Was: the check first (up to 5 s), then the engine, the window waiting for one after the
+  other. A start stopped on its way starts no server (`starts`); a server that `stopServer` stopped isn't asked about
+  ("Pitchroom's engine stopped" is for one that ended by itself, once the page is up).
 - **The window's minimum size comes from the page's** (1440 × 880 plus the frame), inside the screen; a smaller saved
   size is raised to it (d806a73).
 - **iPad says it's a Mac**: tell it by `navigator.maxTouchPoints > 1` (b7f0a03).
