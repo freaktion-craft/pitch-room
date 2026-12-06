@@ -6,8 +6,17 @@
    light ones aren't the dark ones turned over: each is its own, checked by scripts/contrast.py. In both, tone on tone:
    the greys that are surfaces, fills and lines take a trace of your colour (--voice), and the ink and text a deeper
    shade of its hue (a dark one in the light theme, a pale one in the dark), worked out here. */
-/* Geist Serif, for the app's name: one weight, so it's drawn at 400 whatever weight it's set at */
-@font-face { font-family: "Geist Serif"; src: url("https://cdn.jsdelivr.net/npm/geist@1.9.0/dist/fonts/geist-serif/GeistSerif-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+/* The typefaces come with the app (fonts/, with their licences), not from a CDN: the page's first paint waited on
+   jsDelivr's stylesheet, a blank window for as long as that took to answer, and offline there was no Pretendard at all.
+   ?v= is each one's version: kept by the browser for good (server.py), so a newer file takes a new number.
+   Pretendard 1.3.9, the four weights the page uses (--weight-*, and a <b>'s own 700), as its own stylesheet has them:
+   one installed on the computer first */
+@font-face { font-family: "Pretendard"; font-weight: 400; font-display: swap; src: local("Pretendard Regular"), url("../fonts/Pretendard-Regular.woff2?v=1.3.9") format("woff2"); }
+@font-face { font-family: "Pretendard"; font-weight: 500; font-display: swap; src: local("Pretendard Medium"), url("../fonts/Pretendard-Medium.woff2?v=1.3.9") format("woff2"); }
+@font-face { font-family: "Pretendard"; font-weight: 600; font-display: swap; src: local("Pretendard SemiBold"), url("../fonts/Pretendard-SemiBold.woff2?v=1.3.9") format("woff2"); }
+@font-face { font-family: "Pretendard"; font-weight: 700; font-display: swap; src: local("Pretendard Bold"), url("../fonts/Pretendard-Bold.woff2?v=1.3.9") format("woff2"); }
+/* Geist Serif 1.9.0, for the app's name: one weight, so it's drawn at 400 whatever weight it's set at */
+@font-face { font-family: "Geist Serif"; src: url("../fonts/GeistSerif-Regular.woff2?v=1.9.0") format("woff2"); font-weight: 400; font-display: swap; }
 :root { --font-brand: "Geist Serif", var(--font); } /* the name's in Latin letters in either language */
 /* ---- colour, dark: the page's, and a part's that stays dark whatever the theme (.theme-dark: the onboarding's
    picture and water). Everything that's worked out from a colour is here too, so it's worked out again there ---- */

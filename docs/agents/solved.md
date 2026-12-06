@@ -256,6 +256,9 @@ When you fix a bug of this kind (a mechanism, not a taste), add its rule here in
 - **The app asks for the newest release that has its own system's update file, never GitHub's "latest"**: a
   release is Windows' alone until the Mac files are added, and for 30 hours Macs were told 1.0.32 was out with no Mac
   build, their own update finding nothing (`newestRelease`, `releaseWith`).
+- **The page loads nothing from another server as it opens**: its fonts are in `fonts/` (`@font-face` in
+  `css/tokens.css`). Was: the first paint waited on jsDelivr's stylesheet for Pretendard, a blank window for as long
+  as that took to answer, and no Pretendard offline. A new font goes in `fonts/` with its licence, `?v=` its version.
 - **The window's minimum size comes from the page's** (1440 × 880 plus the frame), inside the screen; a smaller saved
   size is raised to it (d806a73).
 - **iPad says it's a Mac**: tell it by `navigator.maxTouchPoints > 1` (b7f0a03).

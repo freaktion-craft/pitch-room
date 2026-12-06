@@ -63,6 +63,7 @@ In `desktop/` (Node 22.12+, which Electron 45 requires). A fresh worktree has no
 - `js/*.js` minified with terser (top-level names kept), `css/*.css` with lightningcss, `icons.local.js` minified in
   when present.
 - `index.html` minified, with the three server placeholders kept and asserted.
+- `img/` and `fonts/` copied whole.
 - It needs `desktop/runtime` first.
 
 All of these are heavy on the owner's shared PC: one at a time, at below-normal priority, never in parallel.

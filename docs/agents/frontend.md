@@ -39,7 +39,8 @@ without the server, all three are `null` and settings come from localStorage onl
 
 ### File names
 
-The server serves only `css/[a-z-]+.css`, `js/[a-z-]+.js` and `img/[a-z-]+.(jpg|png)` (`PAGE_CODE` in `server.py`).
+The server serves only `css/[a-z-]+.css`, `js/[a-z-]+.js` and `img/[a-z-]+.(jpg|png)` (`PAGE_CODE` in `server.py`),
+and `fonts/[A-Za-z-]+.woff2` (`PAGE_FONT`).
 New page files use lowercase letters and hyphens only: `js/take2.js` or `js/take_two.js` would 404.
 
 ## Files and their state objects
@@ -205,6 +206,7 @@ working without it.
   isn't as the page has it every 3 s (`micKeep`). The Lab reads only pitch while `getSettings()` reports any of them on
   (`vcLock`).
   Open the mic with `openMic()`'s default unless a measurement needs it unfiltered (`measureDelay`).
-- The piano samples come from a CDN (tonejs.github.io), fonts from jsDelivr.
+- The piano samples come from a CDN (tonejs.github.io), when the piano's first played. Nothing else the page shows
+  comes from another server: the fonts are in `fonts/` (`@font-face` in `css/tokens.css`, each with `?v=` its version).
 - The desktop build minifies JS with terser (top-level names kept, locals mangled: don't rely on a local function's
   `.name`) and CSS with lightningcss (which can rewrite colour values: JS parsing a token must accept both forms).

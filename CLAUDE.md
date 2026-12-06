@@ -28,6 +28,7 @@ Platforms are **Windows and macOS only**. Linux was dropped (PR 48): don't add L
 | `js/` | 24 plain scripts sharing one global scope, loaded in a fixed order (`core.js` first, `app.js` last) |
 | `css/` | `tokens.css` (design tokens, both themes) then `base`, `stage`, `stems`, `practice` |
 | `img/` | Page images (onboarding) |
+| `fonts/` | The page's typefaces (Pretendard, Geist Serif) and their licences: they come with the app, not from a CDN |
 | `favicon.svg` | The icon |
 | `server.py` | HTTP API, static allowlist, request guard, page injection |
 | `launch.py` | Start for a copy run from source: installs base packages, finds a port, opens the browser |

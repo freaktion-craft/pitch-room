@@ -26,9 +26,9 @@
 - `_ours` guards every request: Host must be localhost, 127.0.0.1 or [::1]; a POST's Origin must match; cross-site
   requests are refused except top-level navigation. curl with default headers passes.
 - `_static` serves an allowlist only: `PAGE_FILES` (`/`, `/index.html`, `/favicon.svg`, `/icons.local.js`),
-  `PAGE_CODE` (`css/[a-z-]+.css`, `js/[a-z-]+.js`, `img/[a-z-]+.(jpg|png)`), and song files under
-  `/library/<12 hex>/`. Everything else 404s, including `.py` files and `settings.json`.
-- Page code is sent no-cache, `index.html` no-store. Covers with `?v=` are immutable. Range requests get 206.
+  `PAGE_CODE` (`css/[a-z-]+.css`, `js/[a-z-]+.js`, `img/[a-z-]+.(jpg|png)`), `PAGE_FONT` (`fonts/[A-Za-z-]+.woff2`),
+  and song files under `/library/<12 hex>/`. Everything else 404s, including `.py` files and `settings.json`.
+- Page code is sent no-cache, `index.html` no-store. Covers and fonts with `?v=` are immutable. Range requests get 206.
 - `_page` serves `index.html` with `/*SETTINGS*/null`, `/*LIBRARY*/null` and `/*UPDATE*/null` replaced.
 - GET routes (`_get_api`): health, `stems/check`, `stems/status`, `art`, `yt/find`, `jobs`, `jobs/<id>` (one job,
   which the page polls), `library`, `settings`, `import`, `upgrades`, and per song `info`, `takes`, `lyrics`, `truth`,

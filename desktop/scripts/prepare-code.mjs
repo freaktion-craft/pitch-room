@@ -23,6 +23,7 @@ fs.mkdirSync(path.join(out, "js"), { recursive: true });
 fs.mkdirSync(path.join(out, "css"), { recursive: true });
 for (const f of COPY) fs.copyFileSync(path.join(repo, f), path.join(out, f));
 fs.cpSync(path.join(repo, "img"), path.join(out, "img"), { recursive: true }); // the onboarding's photo and its mask
+fs.cpSync(path.join(repo, "fonts"), path.join(out, "fonts"), { recursive: true }); // the page's typefaces, and their licences beside them
 
 const js = async (code, name) => {
   const r = await minify(code, { ecma: 2022, compress: { passes: 2 }, mangle: true, toplevel: false, format: { comments: false } });
