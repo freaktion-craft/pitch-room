@@ -276,12 +276,13 @@ const waveRise = (i, n, t) => { // bar i of n, t ms after the peaks came in: 0 f
   const k = Math.min(1, Math.max(0, (t / WAVE_RISE - 0.4 * (i / n)) / 0.6));
   return 1 - Math.pow(1 - k, 3); // ease out
 };
-function drawWave() {
+// prog: where the playhead is (playheadShown), from the frame's loop, which has asked already (waveLoop)
+function drawWave(prog = null) {
   const c = $("#pWave"), r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
   if (!r.width) return;
   if (c.width !== Math.round(r.width * d)) { c.width = Math.round(r.width * d); c.height = Math.round(96 * d); }
   const x = c.getContext("2d"), W = r.width, H = 96; x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H);
-  const prog = playheadShown(W);
+  prog ??= playheadShown(W);
   x.fillStyle = C.wave || C.ink; // (your colour with Vibrant on: tokens.css)
   const rise = matchMedia("(prefers-reduced-motion: reduce)").matches ? Infinity : performance.now() - P.peaksAt;
   if (P.peaks) {
@@ -362,6 +363,7 @@ function drawTrackWaves(prog, rise) {
     const later = rise - ++row * WAVE_STAGGER;
     const r = c.getBoundingClientRect(), name = c.dataset.name;
     if (!r.width) continue;
+    c.waved = true; // (drawn once: a row made since isn't, and waveLoop draws for it)
     if (c.width !== Math.round(r.width * d)) { c.width = Math.round(r.width * d); c.height = Math.round(TWAVE_H * d); }
     const x = c.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, r.width, TWAVE_H);
     // under the bars: its kept parts in the accent (a line along their top), and a stretch being picked or marked
@@ -426,7 +428,33 @@ function playheadShown(W) {
   }
   return s.x;
 }
-requestAnimationFrame(function waveLoop() { if (view === "stems" && stemsPage === "song" && P.song) drawWave(); requestAnimationFrame(waveLoop); });
+// The waveforms are drawn again only when what they show has changed. (They were every frame, playing or not: the
+// song's canvas and each track's, the playhead, the clock, and a layout with them, sixty times a second on a page where
+// nothing moved.) Each frame asks only what they'd show: waveSeen, everything drawWave and drawTrackWaves draw from,
+// as text, with the three things that are compared as they are (the song and its peaks). Something new drawn there
+// goes into waveSeen too, or it's drawn late: at the next change of anything else.
+function waveSeen(W, prog) {
+  const d = Math.min(2, devicePixelRatio || 1), dur = songDur(), rows = document.querySelectorAll("#pTracks .twave");
+  let fresh = false, widths = "";
+  for (const c of rows) { const w = c.getBoundingClientRect().width; if (w && !c.waved) fresh = true; widths += `${c.dataset.name}:${w},`; }
+  const rising = !stillMotion() && performance.now() - P.peaksAt < WAVE_RISE + (rows.length + 1) * WAVE_STAGGER; // the bars still coming up
+  return {
+    moving: fresh || rising,
+    key: [W, d, Math.round(prog * W * d), fmtTime(heardPos()), dur, colorsAt, rising, widths, // (the playhead to the pixel it's drawn on; the clock)
+      Object.values(P.tracks).map((t) => `${t.solo ? "s" : ""}${t.mute ? "m" : ""}${t.bpb || ""}/${t.offset || ""}`).join(),
+      JSON.stringify([P.keep, P.tsel, P.mark]), P.mark ? Math.round((songPos() / (dur || 1)) * W * d) : "", // (a stretch being marked: up to where the song is)
+      P.phHover ? "h" : "", P.scrub ? fmtClock(songPos()) : "", $("#pClockNow").offsetWidth].join("|"),
+  };
+}
+let waveWas = null; // what the last frame's drawing showed (null: the song's page wasn't up)
+requestAnimationFrame(function waveLoop() {
+  requestAnimationFrame(waveLoop);
+  const W = view === "stems" && stemsPage === "song" && P.song ? $("#pWave").getBoundingClientRect().width : 0;
+  if (!W) { waveWas = null; return; }
+  const gliding = !!P.ph, prog = playheadShown(W), now = waveSeen(W, prog), was = waveWas; // (gliding: the playhead on its way after a jump, its last frame too)
+  waveWas = { key: now.key, song: P.song, peaks: P.peaks, each: P.trackPeaks };
+  if (gliding || now.moving || !was || was.key !== now.key || was.song !== P.song || was.peaks !== P.peaks || was.each !== P.trackPeaks) drawWave(prog);
+});
 
 // The track list. The lead and backing vocals sit together in one Vocals row, its controls working on both, until it's
 // opened (remembered as "voicesOpen"): then each shows under it, indented, with its own.

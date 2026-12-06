@@ -113,6 +113,10 @@ When you fix a bug of this kind (a mechanism, not a taste), add its rule here in
 - **A view that changes shared state puts it back on the way out.** Was: leaving Practice lost the Studio's mutes,
   solos and volumes (f2988a7).
 - **Size the stage from the window (`fitStage`), not `vh`** (the keyboard fell below the fold; d806a73).
+- **The Studio's waveforms are drawn when what they show changes, not every frame** (`waveLoop`, `waveSeen`,
+  `studio.js`). Was: the song's canvas, each track's, the playhead and the clock drawn sixty times a second on a paused
+  page, with a layout each time. Anything new that `drawWave` or `drawTrackWaves` draws from goes into `waveSeen` too,
+  or it shows late. The colours count their readings (`colorsAt`, `readColors`), so a change of accent or theme is seen.
 
 ## Library, adding, takes
 
@@ -138,6 +142,13 @@ When you fix a bug of this kind (a mechanism, not a taste), add its rule here in
 - **A double-click on something redrawn between the clicks is counted by hand**, since `dblclick` needs both clicks on
   the same node. Was: a lyric clip, redrawn on its first click, never opened its words (`ED.hit`, `ED_DBL`,
   `lyedit.js`).
+- **A page change draws the library softly** (`stemsRefresh("soft")`, `drawLibrary(soft)`): the server's asked, and
+  the rows are made again only if its listing differs from the one they were made from (`libFrom`). Was: every page
+  change, a song's page and back too, made all the rows again, a sixth of a second with 300 songs. Anything that
+  changes a song still calls `renderLibrary()` plain, which always makes them.
+- **`pinLibTop` costs a layout of every row** (it takes `lib-top` off the root to measure): a drawing that kept the
+  rows doesn't call it (the page change did, `route`, and `stemsRefresh` does once the tools are checked). It still
+  paints New (`paintNew`): its arrows and fades may have been measured with the library out of sight.
 
 ## The Lab
 
@@ -242,6 +253,9 @@ When you fix a bug of this kind (a mechanism, not a taste), add its rule here in
 - **On macOS, `/usr/bin/python3` without the command-line tools is Apple's stand-in**, not a Python
   (`start-mac.command`; d30ee5b). On Windows, unpack beside the destination, not in the temp folder: a rename across
   drives fails (`fetch-python.mjs`; 7dc89f2).
+- **yt-dlp is freshened ten seconds after the server starts** (`freshen_finders`), not as it does: a server the app
+  stops as soon as it's up (a newer version found, within 5 s) would be stopped in the middle of pip's install. Not
+  much later either: by then a link may be pasted, and pip would change yt-dlp while it's in use.
 
 ## Desktop and the site
 
@@ -256,6 +270,14 @@ When you fix a bug of this kind (a mechanism, not a taste), add its rule here in
 - **The app asks for the newest release that has its own system's update file, never GitHub's "latest"**: a
   release is Windows' alone until the Mac files are added, and for 30 hours Macs were told 1.0.32 was out with no Mac
   build, their own update finding nothing (`newestRelease`, `releaseWith`).
+- **The page loads nothing from another server as it opens**: its fonts are in `fonts/` (`@font-face` in
+  `css/tokens.css`). Was: the first paint waited on jsDelivr's stylesheet for Pretendard, a blank window for as long
+  as that took to answer, and no Pretendard offline. A new font goes in `fonts/` with its licence, `?v=` its version.
+- **The engine starts beside the update check, and is stopped before an update comes in** (`startEngine`,
+  `haltEngine`, `main.js`). Was: the check first (up to 5 s), then the engine, the window waiting for one after the
+  other. A start stopped on its way starts no server (`starts`); a server that `stopServer` stopped isn't asked about
+  ("Pitchroom's engine stopped" is for one that ended by itself, once the page is up; one that ended in the splash
+  after answering is caught before the window's made).
 - **The window's minimum size comes from the page's** (1440 × 880 plus the frame), inside the screen; a smaller saved
   size is raised to it (d806a73).
 - **iPad says it's a Mac**: tell it by `navigator.maxTouchPoints > 1` (b7f0a03).

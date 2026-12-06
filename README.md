@@ -85,6 +85,7 @@ I don't write the code. I decide what goes in, how it looks and how it behaves, 
 |---|---|
 | `index.html` | The page's markup, and the order its scripts load in |
 | `css/` | `tokens.css` (the design tokens, both themes), then `base`, `stage`, `stems`, `practice` |
+| `fonts/` | The page's typefaces, Pretendard and Geist Serif, with their licences |
 | `js/` | The page's 24 plain scripts, sharing one scope: `core` first, `app` last. The Lab's judging (`turn`, `scale`, `reach`, `match`) also runs in Node |
 | `server.py` | Serves the page and the API, on this computer only |
 | `stems.py` | The library and settings, adding a song (download, splitting, beat and key, lyrics), key and tempo versions, downloads, takes |
@@ -101,7 +102,7 @@ I don't write the code. I decide what goes in, how it looks and how it behaves, 
 ## Credits
 
 - Piano (the keyboard in Practice and the Lab): [Salamander Grand Piano](https://archive.org/details/SalamanderGrandPianoV3) by Alexander Holm (CC-BY 3.0), loaded at runtime from the Tone.js sample host.
-- Font: [Pretendard](https://github.com/orioncactus/pretendard) (SIL OFL 1.1), loaded from jsDelivr.
+- Fonts: [Pretendard](https://github.com/orioncactus/pretendard) and [Geist Serif](https://vercel.com/font) (both SIL OFL 1.1), in `fonts/` with their licences.
 - Icons: [Hugeicons](https://hugeicons.com) (MIT).
 - Splitting: [Demucs](https://github.com/facebookresearch/demucs) (htdemucs) on PyTorch; lead and backing vocals with [audio-separator](https://github.com/nomadkaraoke/python-audio-separator) and the BS-Roformer karaoke model by frazer & becruily.
 - Melody: RMVPE (Wei et al., the RVC project's weights, MIT), with [librosa](https://librosa.org)'s pYIN and [Praat](https://www.fon.hum.uva.nl/praat/) (through parselmouth) to fall back on. Beats and key with librosa.

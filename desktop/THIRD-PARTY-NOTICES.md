@@ -15,6 +15,10 @@ also contains, or downloads, other people's work, each under its own licence:
 - **FFmpeg**, the program imageio-ffmpeg brings — GPL. It runs as a program of its own, not as part of Pitchroom.
   Its source: https://ffmpeg.org/download.html
 - **Hugeicons** (the icons) — MIT. https://hugeicons.com
+- **Pretendard** (the typeface) by Kil Hyung-jin — SIL Open Font License 1.1.
+  https://github.com/orioncactus/pretendard
+- **Geist Serif** (the app's name) by Vercel — SIL Open Font License 1.1. https://vercel.com/font
+  Each one's licence is beside it, in the `fonts` folder of the app's code.
 - **electron-updater** (the updates on Windows) — MIT. https://github.com/electron-userland/electron-builder
 - **VB-CABLE** (Windows: Live's mic), the virtual audio cable by Vincent Burel / VB-Audio — donationware, all
   participations are welcome. From www.vb-cable.com, carried as it comes; installed only when you choose to, by its
@@ -22,8 +26,6 @@ also contains, or downloads, other people's work, each under its own licence:
 
 ## Loaded or installed when it's used
 
-- **Fonts:** [Geist](https://vercel.com/font) (SIL OFL 1.1) and [Pretendard](https://github.com/orioncactus/pretendard)
-  (SIL OFL 1.1), from jsDelivr.
 - **Piano samples:** [Salamander Grand Piano](https://archive.org/details/SalamanderGrandPianoV3) by Alexander Holm
   (CC-BY 3.0), from the Tone.js sample host.
 - **The song tools**, installed from PyPI into your own folder when you first add a song, each under its own

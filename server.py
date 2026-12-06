@@ -57,6 +57,7 @@ MAX_SONG = 400 * 1024 * 1024
 HOSTS = ("localhost", "127.0.0.1", "[::1]")
 PAGE_FILES = {"/": "index.html", "/index.html": "index.html", "/favicon.svg": "favicon.svg", "/icons.local.js": "icons.local.js"}
 PAGE_CODE = re.compile(r"/(css/[a-z-]+\.css|js/[a-z-]+\.js|img/[a-z-]+\.(jpg|png))")  # the page's stylesheets, scripts and pictures
+PAGE_FONT = re.compile(r"/fonts/[A-Za-z-]+\.woff2")  # its typefaces (fonts/: they come with the app, not from a CDN)
 SONG_FILE = re.compile(r"/library/[0-9a-f]{12}/[^?#]*[^/]")  # a file in a song's folder, never the folder itself
 
 
@@ -97,8 +98,11 @@ class Handler(SimpleHTTPRequestHandler):
     _unread = 0  # request body bytes not read yet
     _code = False  # the page's own code being sent: asked about again each time (no-cache), so an update is seen
     # a song's cover asked for by its version (?v=, the time it was made): kept, never asked about again. Without it a
-    # reload asked the server about each cover made lately before showing it, and they came in blank.
+    # reload asked the server about each cover made lately before showing it, and they came in blank. A typeface by its
+    # version too (css/tokens.css): the text isn't drawn in another one while the server's asked about it.
     _keep = False
+    # (said here: Windows' registry can name a type otherwise, or not at all)
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".woff2": "font/woff2"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=ROOT, **kwargs)
@@ -154,14 +158,16 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
 
     def _static(self, path) -> bool:
-        """Point self.path at a file the page may load: the page itself, its stylesheets and scripts, and the files in a
-        song's folder. False for anything else (the server's code, its settings, folder listings)."""
+        """Point self.path at a file the page may load: the page itself, its stylesheets, scripts and typefaces, and the
+        files in a song's folder. False for anything else (the server's code, its settings, folder listings)."""
         path = posixpath.normpath(unquote(path))  # as the file is looked up: %2e%2e/ is ../
         if path in PAGE_FILES:
             self.path = "/" + PAGE_FILES[path]
             return True
         if PAGE_CODE.fullmatch(path):
             self.path, self._code = path, True
+            return True
+        if PAGE_FONT.fullmatch(path):
             return True
         return bool(SONG_FILE.fullmatch(path))
 
@@ -258,7 +264,9 @@ class Handler(SimpleHTTPRequestHandler):
         if not path.startswith("/api/"):
             if not self._static(path):
                 return self.send_error(404)
-            self._keep = path.endswith(("/cover.jpg", "/cover-96.jpg")) and "v" in parse_qs(urlparse(self.path).query)
+            # (one that's there: a 404 kept for a year would outlast the file's coming)
+            self._keep = ((path.endswith(("/cover.jpg", "/cover-96.jpg")) or path.startswith("/fonts/")) and "v" in parse_qs(urlparse(self.path).query)
+                          and os.path.isfile(self.translate_path(self.path)))
             return None if self._send_range() else super().do_GET()
         try:
             return self._get_api(path)

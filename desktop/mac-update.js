@@ -1,6 +1,6 @@
 // The macOS app updating itself (main.js, updateMac), while it's unsigned: macOS's own updater (Squirrel.Mac, through
 // electron-updater) takes only a new app signed as the old one was, so this does it as Windows' installer would. In
-// the splash before the engine starts: the latest release's latest-mac.yml read, this Mac's zip of a newer version
+// the splash, the engine stopped first (main.js, haltEngine): the latest release's latest-mac.yml read, this Mac's zip of a newer version
 // downloaded (its sha512 as the file says), unpacked and checked, then, once the app's quit, a little script puts it in
 // the old one's place and opens it. Downloaded by the app, not a browser, it's not marked as from the internet, so macOS
 // asks nothing of it as it opens. What's yours is in ~/Library/Application Support/Pitchroom, untouched.
